@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle, XCircle, AlertTriangle, X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
@@ -12,20 +12,25 @@ interface Toast {
   id: string;
   message: string;
   type: ToastType;
+  duration?: number;
+  action?: { label: string; onClick: () => void };
 }
 
 interface ToastStore {
   toasts: Toast[];
-  push: (message: string, type?: ToastType) => void;
+  push: (message: string, type?: ToastType, opts?: Pick<Toast, "duration" | "action">) => string;
   remove: (id: string) => void;
 }
 
 export const useToast = create<ToastStore>((set) => ({
   toasts: [],
-  push: (message, type = "success") =>
+  push: (message, type = "success", opts) => {
+    const id = crypto.randomUUID();
     set((s) => ({
-      toasts: [...s.toasts, { id: crypto.randomUUID(), message, type }],
-    })),
+      toasts: [...s.toasts, { id, message, type, ...opts }],
+    }));
+    return id;
+  },
   remove: (id) =>
     set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));
@@ -38,11 +43,21 @@ const icons: Record<ToastType, React.ReactNode> = {
 
 function ToastItem({ toast }: { toast: Toast }) {
   const remove = useToast((s) => s.remove);
+  const duration = toast.duration ?? (toast.action ? 4000 : 2000);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const t = setTimeout(() => remove(toast.id), 4000);
-    return () => clearTimeout(t);
-  }, [toast.id, remove]);
+    timerRef.current = setTimeout(() => remove(toast.id), duration);
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [toast.id, duration, remove]);
+
+  function handleAction() {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    toast.action?.onClick();
+    remove(toast.id);
+  }
 
   return (
     <motion.div
@@ -59,6 +74,14 @@ function ToastItem({ toast }: { toast: Toast }) {
     >
       {icons[toast.type]}
       <span className="flex-1">{toast.message}</span>
+      {toast.action && (
+        <button
+          onClick={handleAction}
+          className="text-[var(--primary)] font-semibold text-xs hover:opacity-80 transition-opacity flex-shrink-0"
+        >
+          {toast.action.label}
+        </button>
+      )}
       <button
         onClick={() => remove(toast.id)}
         className="text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"

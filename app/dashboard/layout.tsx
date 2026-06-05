@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { ToastContainer } from "@/components/ui/Toast";
-import type { User } from "@/types/database";
+import type { User, UserMode } from "@/types/database";
 
 export default async function DashboardLayout({
   children,
@@ -15,22 +15,24 @@ export default async function DashboardLayout({
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/auth/login");
+  let mode: UserMode = "junior";
 
-  const { data: profile } = await supabase
-    .from("users")
-    .select("mode")
-    .eq("id", user.id)
-    .single();
+  if (user) {
+    const { data: profile } = await supabase
+      .from("users")
+      .select("mode")
+      .eq("id", user.id)
+      .single();
 
-  if (!profile) redirect("/onboarding");
+    if (!profile) redirect("/onboarding");
 
-  const typedProfile = profile as Pick<User, "mode">;
+    mode = (profile as Pick<User, "mode">).mode;
+  }
 
   return (
-    <ThemeProvider initialMode={typedProfile.mode}>
+    <ThemeProvider initialMode={mode}>
       <div
-        data-theme={typedProfile.mode}
+        data-theme={mode}
         className="min-h-screen bg-[var(--bg)] pb-20"
       >
         {children}

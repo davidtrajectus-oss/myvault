@@ -39,7 +39,7 @@ export function QuickEntryModal({ vaults, onClose, onSuccess }: Props) {
   const user = useUserStore((s) => s.user);
 
   const [type, setType] = useState<TransactionType>("expense");
-  const [rawAmount, setRawAmount] = useState("");
+  const [amountStr, setAmountStr] = useState("");
   const [selectedVaultId, setSelectedVaultId] = useState(vaults[0]?.id ?? "");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [description, setDescription] = useState("");
@@ -53,11 +53,15 @@ export function QuickEntryModal({ vaults, onClose, onSuccess }: Props) {
   }, []);
 
   function handleAmountChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const digits = e.target.value.replace(/\D/g, "");
-    setRawAmount(digits);
+    const val = e.target.value;
+    // Allow digits and at most one decimal separator (. or ,)
+    const normalized = val.replace(",", ".");
+    if (/^\d*\.?\d{0,2}$/.test(normalized)) {
+      setAmountStr(val.replace(",", "."));
+    }
   }
 
-  const numericAmount = rawAmount ? parseInt(rawAmount, 10) / 100 : 0;
+  const numericAmount = parseFloat(amountStr) || 0;
 
   async function handleSave() {
     if (!numericAmount || numericAmount <= 0) {
@@ -96,8 +100,9 @@ export function QuickEntryModal({ vaults, onClose, onSuccess }: Props) {
     }
 
     push(
-      `${type === "income" ? "Ingreso" : "Gasto"} de ${formatCurrency(numericAmount)} guardado.`,
-      "success"
+      `${type === "income" ? "Ingreso" : "Gasto"} guardado ✓`,
+      "success",
+      { duration: 2000 }
     );
     onSuccess?.();
     onClose();
@@ -157,19 +162,17 @@ export function QuickEntryModal({ vaults, onClose, onSuccess }: Props) {
             <div className="text-center">
               <input
                 ref={amountRef}
-                type="tel"
-                inputMode="numeric"
-                value={rawAmount}
+                type="text"
+                inputMode="decimal"
+                value={amountStr}
                 onChange={handleAmountChange}
-                placeholder="000"
+                placeholder="0.00"
                 className="w-full text-center bg-transparent font-display text-5xl font-bold text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
                 style={{ caretColor: "var(--primary)" }}
               />
-              {rawAmount && (
-                <p className="text-sm text-[var(--text-muted)] mt-1">
-                  {formatCurrency(numericAmount)}
-                </p>
-              )}
+              <p className="text-sm mt-1 h-5" style={{ color: numericAmount > 0 ? "var(--text-muted)" : "transparent" }}>
+                {numericAmount > 0 ? formatCurrency(numericAmount) : "·"}
+              </p>
             </div>
 
             {/* Bolsillo */}
@@ -260,13 +263,6 @@ export function QuickEntryModal({ vaults, onClose, onSuccess }: Props) {
               loading={loading}
               fullWidth
               size="lg"
-              style={{
-                backgroundColor:
-                  type === "income" ? "#22C55E" : "#EF4444",
-                boxShadow: `0 0 20px ${
-                  type === "income" ? "#22C55E" : "#EF4444"
-                }33`,
-              }}
             >
               <Check className="w-5 h-5" />
               Guardar {type === "income" ? "ingreso" : "gasto"}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Trash2, Tag } from "lucide-react";
+import { Trash2, Tag, TrendingUp } from "lucide-react";
 import { getLucideIcon } from "@/lib/utils/icons";
 import { createClient } from "@/lib/supabase/client";
 import { useToast } from "@/components/ui/Toast";
@@ -43,6 +43,7 @@ const CATEGORY_ICONS: Record<string, string> = {
 interface Props {
   transactions: Transaction[];
   vaultColor?: string;
+  onAdd?: () => void;
 }
 
 function groupByDate(txs: Transaction[]): Record<string, Transaction[]> {
@@ -53,34 +54,49 @@ function groupByDate(txs: Transaction[]): Record<string, Transaction[]> {
   }, {});
 }
 
-export function TransactionList({ transactions, vaultColor }: Props) {
+export function TransactionList({ transactions, vaultColor, onAdd }: Props) {
   const push = useToast((s) => s.push);
+  const remove = useToast((s) => s.remove);
   const [items, setItems] = useState(transactions);
   const [swipedId, setSwipedId] = useState<string | null>(null);
 
-  async function deleteTransaction(id: string) {
+  function deleteTransaction(id: string) {
+    // Optimistic remove
+    const removed = items.find((t) => t.id === id);
     setItems((prev) => prev.filter((t) => t.id !== id));
-    const supabase = createClient();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase.from("transactions") as any)
-      .delete()
-      .eq("id", id);
-    if (error) {
-      push("Error al eliminar.", "error");
-      setItems(transactions);
-    } else {
-      push("Movimiento eliminado.", "success");
-    }
+    setSwipedId(null);
+
+    let undone = false;
+
+    const toastId = push("Movimiento eliminado.", "warning", {
+      duration: 4000,
+      action: {
+        label: "Deshacer",
+        onClick: () => {
+          undone = true;
+          remove(toastId);
+          if (removed) setItems((prev) => [...prev, removed].sort((a, b) => b.date.localeCompare(a.date)));
+        },
+      },
+    });
+
+    // Wait 4s before actually deleting from DB
+    setTimeout(async () => {
+      if (undone) return;
+      const supabase = createClient();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error } = await (supabase.from("transactions") as any)
+        .delete()
+        .eq("id", id);
+      if (error) {
+        push("Error al eliminar.", "error");
+        if (removed) setItems((prev) => [...prev, removed].sort((a, b) => b.date.localeCompare(a.date)));
+      }
+    }, 4000);
   }
 
   if (!items.length) {
-    return (
-      <div className="py-12 text-center">
-        <p className="text-[var(--text-muted)] text-sm">
-          Sin movimientos en este periodo
-        </p>
-      </div>
-    );
+    return <TransactionEmptyState onAdd={onAdd} />;
   }
 
   const grouped = groupByDate(items);
@@ -177,6 +193,30 @@ export function TransactionList({ transactions, vaultColor }: Props) {
           </motion.div>
         ))}
       </AnimatePresence>
+    </div>
+  );
+}
+
+function TransactionEmptyState({ onAdd }: { onAdd?: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
+      <div className="w-16 h-16 rounded-full bg-[var(--primary)]/10 flex items-center justify-center mb-4">
+        <TrendingUp className="w-8 h-8 text-[var(--primary)]" />
+      </div>
+      <h3 className="font-display text-lg font-semibold text-[var(--text-primary)] mb-2">
+        Sin movimientos aún
+      </h3>
+      <p className="text-sm text-[var(--text-muted)] max-w-xs mb-6">
+        Añade tu primer ingreso o gasto y empieza a ver tu dinero en orden
+      </p>
+      {onAdd && (
+        <button
+          onClick={onAdd}
+          className="px-5 py-2.5 rounded-full text-sm font-medium text-white bg-[var(--primary)] active:opacity-80 transition-opacity"
+        >
+          Añadir movimiento
+        </button>
+      )}
     </div>
   );
 }

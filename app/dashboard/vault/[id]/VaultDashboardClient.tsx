@@ -71,7 +71,8 @@ export function VaultDashboardClient({
         >
           <button
             onClick={() => router.back()}
-            className="mb-4 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+            className="mb-2 -ml-3 p-3 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors rounded-[var(--radius-lg)] active:bg-[var(--surface-2)]"
+            aria-label="Volver"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -194,6 +195,7 @@ export function VaultDashboardClient({
           <TransactionList
             transactions={filteredTx}
             vaultColor={vault.color}
+            onAdd={() => setShowModal(true)}
           />
         </div>
       </div>

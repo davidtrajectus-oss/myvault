@@ -2,6 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ─── DEFAULT VARIABLES (junior theme as baseline) ───────── */
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131f;
+  --surface-2: #1c1c30;
+  --primary: #7c3aed;
+  --secondary: #2563eb;
+  --accent: #f0abfc;
+  --text-primary: #f8f8fc;
+  --text-secondary: #b8b8d0;
+  --text-muted: #6b6b8a;
+  --shadow-glow: rgba(124, 58, 237, 0.35);
+  --shadow-card: rgba(124, 58, 237, 0.12);
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --font-display: var(--font-syne);
+  --font-body: var(--font-dm-sans);
+}
+
 /* ─── VAULT JUNIOR THEME ─────────────────────────────────── */
 [data-theme="junior"] {
   --bg: #0a0a0f;

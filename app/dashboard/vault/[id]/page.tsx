@@ -1,7 +1,8 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { VaultDashboardClient } from "./VaultDashboardClient";
 import { format, subDays, startOfMonth, endOfMonth } from "date-fns";
+import { DEMO_VAULT, DEMO_TRANSACTIONS, DEMO_LAST30_TX } from "@/lib/demo";
 import type { Vault, Transaction } from "@/types/database";
 
 interface Props {
@@ -14,7 +15,22 @@ export default async function VaultPage({ params, searchParams }: Props) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/auth/login");
+  if (!user) {
+    const monthlyIncome = DEMO_TRANSACTIONS.filter((t) => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
+    const monthlyExpenses = DEMO_TRANSACTIONS.filter((t) => t.type === "expense").reduce((s, t) => s + Number(t.amount), 0);
+    const balance = monthlyIncome - monthlyExpenses;
+    return (
+      <VaultDashboardClient
+        vault={DEMO_VAULT}
+        transactions={DEMO_TRANSACTIONS}
+        balance={balance}
+        monthlyIncome={monthlyIncome}
+        monthlyExpenses={monthlyExpenses}
+        last30Transactions={DEMO_LAST30_TX}
+        currentPeriod={searchParams.period ?? "month"}
+      />
+    );
+  }
 
   const { data: rawVault } = await supabase
     .from("vaults")

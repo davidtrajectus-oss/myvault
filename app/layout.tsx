@@ -50,8 +50,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  maximumScale: 5,
   themeColor: "#0a0a0f",
 };
 
@@ -61,7 +60,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es" suppressHydrationWarning>
+    <html lang="es" data-theme="junior" suppressHydrationWarning>
       <body
         className={`${syne.variable} ${dmSans.variable} ${playfair.variable} ${ibmPlex.variable}`}
       >

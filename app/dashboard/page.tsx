@@ -1,8 +1,9 @@
-import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
 import { DashboardClient } from "./DashboardClient";
 import { evaluateInsights } from "@/lib/insights/evaluator";
 import { startOfMonth, endOfMonth, subDays, format } from "date-fns";
+import { DEMO_PROFILE, DEMO_VAULTS, DEMO_WEEK_TX } from "@/lib/demo";
 import type { Transaction, User, Insight, Vault } from "@/types/database";
 import type { VaultWithBalance } from "@/types";
 
@@ -21,7 +22,19 @@ export default async function DashboardPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect("/auth/login");
+  if (!user) {
+    return (
+      <DashboardClient
+        profile={DEMO_PROFILE}
+        vaults={DEMO_VAULTS}
+        totalBalance={DEMO_VAULTS.reduce((s, v) => s + v.balance, 0)}
+        monthlyIncome={DEMO_VAULTS.reduce((s, v) => s + v.monthly_income, 0)}
+        monthlyExpenses={DEMO_VAULTS.reduce((s, v) => s + v.monthly_expenses, 0)}
+        weekTransactions={DEMO_WEEK_TX}
+        insights={[]}
+      />
+    );
+  }
 
   const { monthStart, monthEnd, week7Start } = getDateRange();
 
